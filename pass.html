@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل البوابات والأنظمة الإلكترونية</title>
+
+    <!-- خطوط جوجل العربية: Cairo و Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS للتصميم المتجاوب والحديث -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Cairo', sans-serif;
+        }
+        /* تأثير حركي ناعم لظهور البطاقات */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .card-animate {
+            animation: fadeInUp 0.35s ease-out forwards;
+        }
+        /* إخفاء شريط التمرير الأفقي لأزرار التصنيفات في الهواتف */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 selection:bg-indigo-500 selection:text-white">
+
+    <!-- إشعار النسخ العائم (Toast Notification) -->
+    <div id="toast" role="status" aria-live="polite"
+         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl border border-slate-700/50 dark:border-slate-200 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none max-w-[92vw]">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500 text-white shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </span>
+        <span id="toastMessage" class="text-sm sm:text-base font-medium leading-snug">تم النسخ بنجاح</span>
+    </div>
+
+    <!-- الرأس العلوي (Header) -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- العنوان والشعار -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                دليل البوابات والأنظمة الإلكترونية
+                            </h1>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                                لوحة الوصول السريع للروابط وكلمات المرور
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- أزرار التحكم السريع (تظهر بجانب العنوان على الهاتف) -->
+                    <div class="flex items-center gap-2 md:hidden">
+                        <button onclick="togglePasswordsVisibility()" id="mobilePassToggle" title="إظهار/إخفاء كلمات المرور"
+                                class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            <svg class="w-5 h-5 pass-eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <svg class="w-5 h-5 pass-eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                            </svg>
+                        </button>
+                        <button onclick="toggleDarkMode()" title="تبديل الوضع الليلي"
+                                class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                            </svg>
+                            <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم لسطح المكتب -->
+                <div class="hidden md:flex items-center gap-2.5">
+                    <button onclick="togglePasswordsVisibility()" id="desktopPassToggle"
+                            class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200/70 dark:border-slate-700/70">
+                        <svg class="w-4 h-4 pass-eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                        <svg class="w-4 h-4 pass-eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                        </svg>
+                        <span id="passToggleText">إخفاء كلمات المرور</span>
+                    </button>
+
+                    <button onclick="toggleDarkMode()"
+                            class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200/70 dark:border-slate-700/70">
+                        <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                        <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <span class="dark:hidden">الوضع الليلي</span>
+                        <span class="hidden dark:inline">الوضع النهاري</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط البحث والتصنيفات -->
+            <div class="mt-4 flex flex-col lg:flex-row lg:items-center gap-3">
+                <!-- مربع البحث الفوري -->
+                <div class="relative flex-1 max-w-xl">
+                    <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <input type="text" id="searchInput" oninput="renderPortals()"
+                           placeholder="ابحث باسم البوابة، الوصف، أو القسم (مثل: العلوم، سادس، المدير)..."
+                           class="w-full pr-11 pl-10 py-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition-all">
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- أزرار تصفية التصنيفات -->
+                <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+                    <!-- يتم توليد الأزرار تلقائياً عبر الجافاسكربت -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي: شبكة البوابات -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <!-- شريط الإحصاءات السريعة -->
+        <div class="flex items-center justify-between mb-5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>إجمالي البوابات المعروضة: <strong id="portalCount" class="text-slate-800 dark:text-slate-200 font-bold">0</strong></span>
+            </div>
+            <span class="hidden sm:inline">اضغط على أي كلمة مرور لنسخها فوراً</span>
+        </div>
+
+        <!-- شبكة البطاقات (1 عمود للهاتف، 2 للتابلت، 3 للابتوب) -->
+        <div id="portalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            <!-- يتم توليد البطاقات ديناميكياً هنا -->
+        </div>
+
+        <!-- حالة عدم وجود نتائج بحث -->
+        <div id="emptyState" class="hidden text-center py-16 px-4">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-1">لم يتم العثور على نتائج مطابقة</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">جرّب البحث بكلمة أخرى أو اختر تصنيف "الكل"</p>
+            <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm">
+                عرض جميع البوابات
+            </button>
+        </div>
+    </main>
+
+    <!-- التذييل (Footer) -->
+    <footer class="mt-auto border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/60 py-5 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 text-center sm:text-right">
+            <p class="font-medium text-slate-600 dark:text-slate-300">
+                دليل البوابات والأنظمة الإلكترونية &copy; 2025 - 2026
+            </p>
+            <p>
+                ملاحظة: يمكن تعديل البيانات أو إضافة البوابات (10–15) بسهولة عبر مصفوفة <code class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-mono text-xs">portalsData</code> في الكود.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * =========================================================================
+         * قاعدة بيانات البوابات الإلكترونية (portalsData)
+         * لإضافة بوابات جديدة (مثل 10 إلى 15)، انسخ أي كائن وأضفه في نهاية المصفوفة.
+         * أنواع كلمات المرور المدعومة (passwordType):
+         * - 'none'       : دخول مباشر بدون كلمة مرور
+         * - 'single'     : كلمة مرور واحدة (توضع في password)
+         * - 'multiple'   : عدة كلمات مرور حسب القسم/الصف (توضع في مصفوفة passwords)
+         * - 'sequential' : كلمات مرور متتالية بخطوات (توضع في مصفوفة passwords)
+         * =========================================================================
+         */
+        const portalsData = [
+            {
+                id: 1,
+                name: "بوابة الإرشاد الاجتماعي",
+                description: "سجل التأخير والاستئذان",
+                url: "https://sabrysci.github.io/b/social.html",
+                category: "الإشراف والإرشاد",
+                accent: "teal",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>`,
+                passwordType: "single",
+                password: "social123"
+            },
+            {
+                id: 2,
+                name: "بوابة الإشراف الإداري",
+                description: "متابعة الحضور والغياب والمخالفات",
+                url: "https://sabrysci.github.io/b/supervisor.html",
+                category: "الإشراف والإرشاد",
+                accent: "amber",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>`,
+                passwordType: "multiple",
+                passwords: [
+                    { label: "سادس", value: "666" },
+                    { label: "أول", value: "1111" },
+                    { label: "ثاني", value: "2222" },
+                    { label: "الكل", value: "admin123" }
+                ]
+            },
+            {
+                id: 3,
+                name: "مركز الإحصاء والبحث الذكي",
+                description: "متابعة عامة للحضور والتأخر والتقارير الشهرية والمخالفات",
+                url: "https://sabrysci.github.io/b/statistics.html",
+                category: "الإدارة",
+                accent: "indigo",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>`,
+                passwordType: "single",
+                password: "admin123"
+            },
+            {
+                id: 4,
+                name: "الزيارات الصفية",
+                description: "نظام متابعة وتقييم الزيارات الصفية للأقسام والإدارة",
+                url: "https://sabrysci.github.io/Visitors/",
+                category: "الزيارات والرصانة",
+                accent: "violet",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>`,
+                passwordType: "multiple",
+                gridCols: 3, // عرض منظم من 3 أعمدة لتوفير المساحة
+                passwords: [
+                    { label: "المدير", value: "11111111" },
+                    { label: "المساعد", value: "22222222" },
+                    { label: "العلوم", value: "963" },
+                    { label: "الرياضيات", value: "246" },
+                    { label: "الإنجليزي", value: "654" },
+                    { label: "العربي", value: "765" },
+                    { label: "الدين", value: "125" },
+                    { label: "الاجتماعيات", value: "999" },
+                    { label: "المجالات", value: "555" }
+                ]
+            },
+            {
+                id: 5,
+                name: "ملفات الرصانة 2025-2026",
+                description: "أرشيف وملفات الرصانة للعام الدراسي",
+                url: "https://sabrysci.github.io/rasana2026/",
+                category: "الزيارات والرصانة",
+                accent: "sky",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>`,
+                passwordType: "single",
+                password: "12345678"
+            },
+            {
+                id: 6,
+                name: "بوابة المدير",
+                description: "لوحة التحكم الإدارية للمدير",
+                url: "https://sabrysci.github.io/b/admin.html",
+                category: "الإدارة",
+                accent: "rose",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>`,
+                passwordType: "single",
+                password: "Mohamed321"
+            },
+            {
+                id: 7,
+                name: "سجل الغياب (طباعة للوزارة)",
+                description: "الدخول عبر صفحة المدير ثم صفحة الغياب",
+                url: "https://sabrysci.github.io/b/admin.html#daily",
+                category: "الإدارة",
+                accent: "blue",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>`,
+                passwordType: "sequential",
+                passwords: [
+                    { step: "1", label: "صفحة المدير", value: "Mohamed321" },
+                    { step: "2", label: "ثم صفحة الغياب", value: "Admin123" }
+                ]
+            },
+            {
+                id: 8,
+                name: "تقديم عذر لغياب طالب",
+                description: "نموذج إلكتروني لتقديم أعذار غياب الطلاب",
+                url: "https://sabrysci.github.io/b/admin.html#exc",
+                category: "الإشراف والإرشاد",
+                accent: "emerald",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`,
+                passwordType: "none"
+            },
+            {
+                id: 9,
+                name: "بوابة المعلمين",
+                description: "تسجيل الحضور والمخالفات السلوكية",
+                url: "https://sabrysci.github.io/b/teacher.html",
+                category: "المعلمون",
+                accent: "cyan",
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"></path></svg>`,
+                passwordType: "none"
+            }
+        ];
+
+        // قائمة التصنيفات
+        const categories = [
+            "الكل",
+            "الإدارة",
+            "الإشراف والإرشاد",
+            "المعلمون",
+            "الزيارات والرصانة"
+        ];
+
+        // خريطة الألوان لكل بطاقة لإضفاء طابع بصري مميز
+        const accentStyles = {
+            teal:    { iconBg: "bg-teal-50 dark:bg-teal-500/15 text-teal-600 dark:text-teal-400", badge: "bg-teal-100/80 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300", border: "hover:border-teal-300 dark:hover:border-teal-500/50" },
+            amber:   { iconBg: "bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400", badge: "bg-amber-100/80 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300", border: "hover:border-amber-300 dark:hover:border-amber-500/50" },
+            indigo:  { iconBg: "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400", badge: "bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300", border: "hover:border-indigo-300 dark:hover:border-indigo-500/50" },
+            violet:  { iconBg: "bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400", badge: "bg-violet-100/80 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300", border: "hover:border-violet-300 dark:hover:border-violet-500/50" },
+            sky:     { iconBg: "bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400", badge: "bg-sky-100/80 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300", border: "hover:border-sky-300 dark:hover:border-sky-500/50" },
+            rose:    { iconBg: "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400", badge: "bg-rose-100/80 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300", border: "hover:border-rose-300 dark:hover:border-rose-500/50" },
+            blue:    { iconBg: "bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400", badge: "bg-blue-100/80 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300", border: "hover:border-blue-300 dark:hover:border-blue-500/50" },
+            emerald: { iconBg: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400", badge: "bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300", border: "hover:border-emerald-300 dark:hover:border-emerald-500/50" },
+            cyan:    { iconBg: "bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400", badge: "bg-cyan-100/80 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300", border: "hover:border-cyan-300 dark:hover:border-cyan-500/50" }
+        };
+
+        // حالة التطبيق
+        let activeCategory = "الكل";
+        let showPasswords = true;
+        let toastTimeout = null;
+
+        /**
+         * نسخ النص إلى الحافظة مع دعم المتصفحات الحديثة والقديمة (Fallback)
+         */
+        function copyToClipboard(text, message, triggerBtn = null) {
+            const onSuccess = () => {
+                showToast(message);
+                if (triggerBtn) {
+                    animateCopyButton(triggerBtn);
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+                    fallbackCopy(text, onSuccess);
+                });
+            } else {
+                fallbackCopy(text, onSuccess);
+            }
+        }
+
+        function fallbackCopy(text, callback) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.top = "-9999px";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand("copy");
+                callback();
+            } catch (err) {
+                showToast("تعذر النسخ تلقائياً، يرجى النسخ يدوياً");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        /**
+         * تأثير بصري مؤقت على زر النسخ عند الضغط
+         */
+        function animateCopyButton(btn) {
+            const originalHTML = btn.innerHTML;
+            if (btn.dataset.copying === "true") return;
+            btn.dataset.copying = "true";
+            btn.classList.add("ring-2", "ring-emerald-500/60");
+            setTimeout(() => {
+                btn.classList.remove("ring-2", "ring-emerald-500/60");
+                btn.dataset.copying = "false";
+            }, 900);
+        }
+
+        /**
+         * إظهار إشعار النسخ (Toast)
+         */
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            const toastMsg = document.getElementById("toastMessage");
+            toastMsg.textContent = msg;
+
+            toast.classList.remove("opacity-0", "translate-y-6", "pointer-events-none");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-6", "pointer-events-none");
+                toast.classList.remove("opacity-100", "translate-y-0");
+            }, 2600);
+        }
+
+        /**
+         * تبديل إظهار/إخفاء كلمات المرور (للمشاركة الآمنة للشاشة)
+         */
+        function togglePasswordsVisibility() {
+            showPasswords = !showPasswords;
+            document.querySelectorAll(".pass-eye-open").forEach(el => el.classList.toggle("hidden", !showPasswords));
+            document.querySelectorAll(".pass-eye-closed").forEach(el => el.classList.toggle("hidden", showPasswords));
+            const label = document.getElementById("passToggleText");
+            if (label) {
+                label.textContent = showPasswords ? "إخفاء كلمات المرور" : "إظهار كلمات المرور";
+            }
+            renderPortals();
+        }
+
+        /**
+         * تبديل الوضع الليلي والنهاري مع حفظ التفضيل
+         */
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle("dark");
+            localStorage.setItem("portal_theme", isDark ? "dark" : "light");
+        }
+
+        /**
+         * تهيئة الوضع الليلي عند فتح الصفحة
+         */
+        function initTheme() {
+            const saved = localStorage.getItem("portal_theme");
+            if (saved === "dark") {
+                document.documentElement.classList.add("dark");
+            }
+        }
+
+        /**
+         * رسم أزرار التصنيفات
+         */
+        function renderCategories() {
+            const container = document.getElementById("categoryFilters");
+            container.innerHTML = categories.map(cat => {
+                const isActive = cat === activeCategory;
+                const activeClasses = isActive
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25 border-indigo-600"
+                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700";
+                return `
+                    <button onclick="selectCategory('${cat}')"
+                            class="whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 ${activeClasses}">
+                        ${cat}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            renderCategories();
+            renderPortals();
+        }
+
+        function clearSearch() {
+            document.getElementById("searchInput").value = "";
+            renderPortals();
+        }
+
+        function resetFilters() {
+            activeCategory = "الكل";
+            document.getElementById("searchInput").value = "";
+            renderCategories();
+            renderPortals();
+        }
+
+        /**
+         * تنسيق نص كلمة المرور حسب حالة الإظهار/الإخفاء
+         */
+        function formatPass(val) {
+            return showPasswords ? val : "••••••••";
+        }
+
+        /**
+         * بناء قسم كلمات المرور داخل كل بطاقة
+         */
+        function buildPasswordSection(portal) {
+            // 1. بدون كلمة مرور
+            if (portal.passwordType === "none") {
+                return `
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
+                        <div class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>دخول مباشر — بدون كلمة مرور</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 2. كلمة مرور واحدة
+            if (portal.passwordType === "single") {
+                return `
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">كلمة المرور</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 p-2 pr-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                            <span class="font-mono text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 tracking-wider select-all" dir="ltr">${formatPass(portal.password)}</span>
+                            <button onclick="copyToClipboard('${portal.password}', 'تم نسخ كلمة مرور (${portal.name}): ${portal.password} ✓', this)"
+                                    class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                <span>نسخ</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 3. كلمات مرور متتالية (خطوة 1 ثم خطوة 2)
+            if (portal.passwordType === "sequential") {
+                const stepsHtml = portal.passwords.map(item => `
+                    <div class="flex items-center justify-between gap-2 p-2 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${item.step}</span>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">${item.label}</div>
+                                <div class="font-mono text-sm font-bold text-slate-800 dark:text-slate-100" dir="ltr">${formatPass(item.value)}</div>
+                            </div>
+                        </div>
+                        <button onclick="copyToClipboard('${item.value}', 'تم نسخ كلمة مرور (${item.label}): ${item.value} ✓', this)"
+                                class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold transition-all shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>نسخ</span>
+                        </button>
+                    </div>
+                `).join("");
+
+                return `
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">خطوات الدخول المتتالية</span>
+                        </div>
+                        <div class="space-y-2">${stepsHtml}</div>
+                    </div>
+                `;
+            }
+
+            // 4. كلمات مرور متعددة (شبكة أزرار سريعة النسخ)
+            if (portal.passwordType === "multiple") {
+                const colsClass = portal.gridCols === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2";
+                const chipsHtml = portal.passwords.map(item => `
+                    <button type="button"
+                            onclick="copyToClipboard('${item.value}', 'تم نسخ كلمة مرور (${item.label}): ${item.value} ✓', this)"
+                            title="اضغط لنسخ كلمة مرور ${item.label}"
+                            class="group flex flex-col items-start justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/50 transition-all active:scale-95 text-right w-full">
+                        <div class="flex items-center justify-between w-full gap-1 mb-1">
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">${item.label}</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-mono text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 tracking-wide truncate w-full text-left" dir="ltr">${formatPass(item.value)}</span>
+                    </button>
+                `).join("");
+
+                return `
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">كلمات المرور (اضغط للنسخ المباشر)</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">${portal.passwords.length} حسابات</span>
+                        </div>
+                        <div class="grid ${colsClass} gap-2">
+                            ${chipsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            return "";
+        }
+
+        /**
+         * عرض وتصفية البطاقات حسب البحث والتصنيف
+         */
+        function renderPortals() {
+            const query = document.getElementById("searchInput").value.trim().toLowerCase();
+            const clearBtn = document.getElementById("clearSearchBtn");
+            clearBtn.classList.toggle("hidden", query.length === 0);
+
+            const filtered = portalsData.filter(portal => {
+                const matchesCategory = activeCategory === "الكل" || portal.category === activeCategory;
+                if (!matchesCategory) return false;
+
+                if (!query) return true;
+
+                const inName = portal.name.toLowerCase().includes(query);
+                const inDesc = portal.description.toLowerCase().includes(query);
+                const inCat = portal.category.toLowerCase().includes(query);
+                const inRoles = portal.passwords
+                    ? portal.passwords.some(p => p.label.toLowerCase().includes(query))
+                    : false;
+
+                return inName || inDesc || inCat || inRoles;
+            });
+
+            const grid = document.getElementById("portalsGrid");
+            const emptyState = document.getElementById("emptyState");
+            document.getElementById("portalCount").textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            grid.innerHTML = filtered.map((portal, index) => {
+                const style = accentStyles[portal.accent] || accentStyles.indigo;
+                const cleanUrl = portal.url.replace(/^https?:\/\//, "");
+
+                return `
+                    <article class="card-animate flex flex-col justify-between bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-300 ${style.border}"
+                             style="animation-delay: ${index * 40}ms">
+                        <div>
+                            <!-- رأس البطاقة: الأيقونة، الرقم، والتصنيف -->
+                            <div class="flex items-start justify-between gap-3 mb-3.5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${style.iconBg}">
+                                        ${portal.icon}
+                                    </div>
+                                    <div>
+                                        <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1 ${style.badge}">
+                                            ${portal.category}
+                                        </span>
+                                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                                            ${portal.name}
+                                        </h2>
+                                    </div>
+                                </div>
+                                <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold flex items-center justify-center shrink-0">
+                                    ${portal.id}
+                                </span>
+                            </div>
+
+                            <!-- الوصف -->
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+                                ${portal.description}
+                            </p>
+
+                            <!-- شريط الرابط والإجراءات -->
+                            <div class="space-y-2.5">
+                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                                    <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                    </svg>
+                                    <span class="truncate font-mono text-[11px]" dir="ltr">${cleanUrl}</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <a href="${portal.url}" target="_blank" rel="noopener noreferrer"
+                                       class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 active:scale-95 text-xs sm:text-sm font-bold transition-all shadow-sm">
+                                        <span>فتح الموقع</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                        </svg>
+                                    </a>
+
+                                    <button type="button"
+                                            onclick="copyToClipboard('${portal.url}', 'تم نسخ رابط (${portal.name}) بنجاح ✓', this)"
+                                            class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-xs sm:text-sm font-bold transition-all border border-slate-200/70 dark:border-slate-700/70">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                                        </svg>
+                                        <span>نسخ الرابط</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- قسم كلمات المرور -->
+                        ${buildPasswordSection(portal)}
+                    </article>
+                `;
+            }).join("");
+        }
+
+        // تشغيل التهيئة عند تحميل الصفحة
+        document.addEventListener("DOMContentLoaded", () => {
+            initTheme();
+            renderCategories();
+            renderPortals();
+        });
+    </script>
+</body>
+</html>
