@@ -1071,6 +1071,22 @@ const HARDCODED_ROSTERS = {
     }
 
     const typeName = t => String(t || "").split(" | ")[0].trim() || "غير محدد";
+    // عند اختيار "أخرى" نعرض النص الذي كتبه المعلم
+    const OTHER = /^\s*(مخالفة\s+|مخالفات\s+)?(أخرى|اخرى|أخري|اخري|other)(?![\u0621-\u064Aa-z])\s*(\([^)]*\))?\s*[:：\-–—]?\s*/i;
+    const NO_TEXT = "أخرى (بدون تفاصيل)";
+    let noTextFields = "";
+    function recType(v, raw) {
+        const parts = String(raw || "").split("|").map(x => x.trim());
+        if (!OTHER.test(parts[0])) return typeName(raw);
+        let text = parts[0].replace(OTHER, '') || parts.slice(1).join(' | ').replace(OTHER, '');
+        if (!text) {
+            const key = Object.keys(v).find(k => /other|custom|note|detail|desc|text|comment|ملاحظ|وصف|تفاصيل|أخرى|اخرى/i.test(k) && String(v[k] || '').replace(OTHER, '').trim());
+            if (key) text = String(v[key]).replace(OTHER, '');
+        }
+        if (!text.trim()) { noTextFields = Object.keys(v).join('، '); return NO_TEXT; }
+        return text.trim();
+    }
+
     function catOf(type) {
         if (Object.prototype.hasOwnProperty.call(catOverrides, type)) return catOverrides[type];
         if (TYPE_CAT[type]) return TYPE_CAT[type];
@@ -1085,11 +1101,11 @@ const HARDCODED_ROSTERS = {
         for (let key in globalStudentsMap) {
             const stu = globalStudentsMap[key];
             stu.teacherVols.forEach(v => {
-                if (inMonth(v.vDate, y, m) || (!parseDate(v.vDate) && inMonth(v.timestamp, y, m))) out.push({ key, cls: stu.cls, type: typeName(v.vType) });
+                if (inMonth(v.vDate, y, m) || (!parseDate(v.vDate) && inMonth(v.timestamp, y, m))) out.push({ key, cls: stu.cls, type: recType(v, v.vType) });
             });
             stu.supVols.forEach(v => {
                 if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") === 0) return;
-                if (inMonth(v.date, y, m)) out.push({ key, cls: stu.cls, type: typeName(v.violationType) });
+                if (inMonth(v.date, y, m)) out.push({ key, cls: stu.cls, type: recType(v, v.violationType) });
             });
         }
         return out;
@@ -1124,11 +1140,11 @@ const HARDCODED_ROSTERS = {
 
     function allTypeCounts() {
         const counts = new Map();
-        const add = t => counts.set(typeName(t), (counts.get(typeName(t)) || 0) + 1);
+        const add = t => counts.set(t, (counts.get(t) || 0) + 1);
         for (let key in globalStudentsMap) {
-            globalStudentsMap[key].teacherVols.forEach(v => add(v.vType));
+            globalStudentsMap[key].teacherVols.forEach(v => add(recType(v, v.vType)));
             globalStudentsMap[key].supVols.forEach(v => {
-                if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") !== 0) add(v.violationType);
+                if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") !== 0) add(recType(v, v.violationType));
             });
         }
         return counts;
@@ -1157,6 +1173,7 @@ const HARDCODED_ROSTERS = {
         const groups = { pending: [], manual: [], auto: [] };
         allTypeCounts().forEach((n, t) => groups[has(catOverrides, t) ? 'manual' : catOf(t) ? 'auto' : 'pending'].push([t, n]));
         body.innerHTML = '';
+        if (groups.pending.some(x => x[0] === NO_TEXT)) body.innerHTML = `<div style="color:#b45309;">⚠️ بعض سجلات "أخرى" لم يُعثر على نصها. أرسل لمطور الصفحة أسماء الحقول: <span dir="ltr">${escHTML(noTextFields)}</span></div>`;
         const section = (title, list, locked, parent) => {
             const h = document.createElement('h4');
             h.textContent = `${title} (${list.reduce((a, x) => a + x[1], 0)} مخالفة)`;
