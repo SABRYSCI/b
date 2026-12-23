@@ -150,7 +150,13 @@
         .cat-panel { max-height:260px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; margin-top:6px; font-size:13px; line-height:1.8; }
         .cat-panel h4 { margin:8px 0 4px; color:#0f766e; }
         .cat-panel ul { margin:0; padding-inline-start:18px; }
-        .cat-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+        .cat-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #e2e8f0; }
+        .cat-row span { flex:1 1 260px; }
+        .cat-row select, .cat-row button { padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-family:inherit; cursor:pointer; }
+        #classifyBody h4 { color:#0f766e; margin:18px 0 4px; }
+        #lawBody summary { cursor:pointer; font-weight:bold; color:#0f766e; padding:10px 0; font-size:16px; }
+        #lawBody li { margin-bottom:6px; line-height:1.8; }
+        .cat-saveall { position:sticky; bottom:0; background:#0f766e; margin-top:12px; }
     </style>
 </head>
 <body>
@@ -401,12 +407,10 @@
         <div class="form-group">
             <label>فئات المخالفات المطلوبة في التقرير:</label>
             <div id="catChecks"></div>
-            <button type="button" class="cat-btn" onclick="toggleCatDetails()">📖 تفاصيل فئات المخالفات</button>
-            <div id="catDetails" class="cat-panel" hidden></div>
-            <button type="button" class="cat-btn" onclick="toggleCatMap()">🗂️ مراجعة تصنيف المخالفات المسجلة</button>
-            <div id="catMap" class="cat-panel" hidden></div>
+            <button type="button" class="cat-btn" onclick="openLaw()">📘 لائحة الانضباط الطلابي</button>
+            <button type="button" class="cat-btn" onclick="openClassify()">🗂️ تصنيف المخالفات</button>
         </div>
-        <button class="btn-submit" style="background:#0f766e;" onclick="generateMonthlyReport()">🖨️ إنشاء وطباعة التقرير</button>
+        <button class="btn-submit" style="background:#0f766e;" onclick="printMonthly()">🖨️ إنشاء وطباعة التقرير</button>
     </div>
 </div>
 
@@ -474,6 +478,25 @@
 </div>
 
 <!-- منطقة طباعة التقرير الشهري -->
+<div id="classifyModal" class="modal">
+    <div class="modal-body" style="max-width:950px; width:95%; max-height:90vh; overflow-y:auto; margin:4vh auto;">
+        <span class="modal-close" onclick="closeModal('classifyModal')">&times;</span>
+        <h3 style="margin-top:0; color:#0f766e;">🗂️ تصنيف المخالفات</h3>
+        <button type="button" class="cat-btn" style="position:sticky; top:0;" onclick="openLaw()">📘 لائحة الانضباط الطلابي</button>
+        <div id="catStatus" style="font-weight:bold;"></div>
+        <div id="classifyBody"></div>
+        <button class="btn-submit cat-saveall" onclick="saveAllCats()">💾 حفظ الكل</button>
+    </div>
+</div>
+
+<div id="lawModal" class="modal">
+    <div class="modal-body" style="max-width:850px; width:92%; max-height:88vh; overflow-y:auto; margin:5vh auto;">
+        <span class="modal-close" onclick="closeModal('lawModal')">&times;</span>
+        <h3 style="margin-top:0; color:#0f766e;">📘 لائحة الانضباط الطلابي: فئات المخالفات</h3>
+        <div id="lawBody"></div>
+    </div>
+</div>
+
 <div id="printMonthlyArea">
     <div class="print-header">
         <img src="https://i.postimg.cc/K88X7RLb/trwysyh-dhhbyt.png" alt="ترويسة المدرسة">
@@ -1015,13 +1038,29 @@ const HARDCODED_ROSTERS = {
       [2, /شغب|فوضي|من المدرسه|جدران|هاتف|الكتروني|تدخين|سجائر|دواء|ادويه|الفاظ|اساءه|خدش|اشاع/],
       [1, /تاخر|غياب|من الحصه|الزي|مظهر|كتب|ادوات|نوم|احاديث|استئذان|متابعه|اصوات|طابور|واجب|نظافه/]
     ];
-    const CAT_KEY = 'violationCatOverrides';
-    let catOverrides = {};
-    try { catOverrides = JSON.parse(localStorage.getItem(CAT_KEY)) || {}; } catch(e) {}
+    // ضع هنا رابط نشر Categories.gs
+    const CAT_API = "https://script.google.com/macros/s/AKfycbyUP5fYYz8SO5o-aiju_fcr_GK5Lhr-jOsZDFWnlXQ8p2e-q3FKyKBt2Z56DJ1anxkQMA/exec";
+    let catOverrides = {};      // التصنيف المشترك المحفوظ
+    let catDrafts = {};         // اختيارات لم تُحفظ بعد
+    let catLoaded = false;
+    // اختيارات سبق حفظها على هذا الجهاز: تظهر كمقترحات حتى تُحفظ للجميع
+    try { catDrafts = JSON.parse(localStorage.getItem('violationCatOverrides')) || {}; } catch(e) {}
+
+    async function catRequest(body) {
+        const res = await fetch(CAT_API, body ? { method:'POST', body: JSON.stringify(body) } : {});
+        const data = await res.json();
+        if (!data.ok) throw new Error('save failed');
+        catOverrides = data.map;
+        catLoaded = true;
+    }
+    async function loadCats() {
+        if (!CAT_API) return false;
+        try { await catRequest(); return true; } catch(e) { return false; }
+    }
 
     const typeName = t => String(t || "").split(" | ")[0].trim() || "غير محدد";
     function catOf(type) {
-        if (catOverrides[type] !== undefined) return catOverrides[type];
+        if (Object.prototype.hasOwnProperty.call(catOverrides, type)) return catOverrides[type];
         if (TYPE_CAT[type]) return TYPE_CAT[type];
         const n = type.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'');
         const hit = CAT_WORDS.find(w => w[1].test(n));
@@ -1053,50 +1092,115 @@ const HARDCODED_ROSTERS = {
         const recs = selectedMonthRecords();
         box.innerHTML = CATS.map(c => `<label><input type="checkbox" value="${c.id}" ${!had || on.includes(c.id) ? 'checked' : ''}> ${c.name}<small>${recs.filter(r => catOf(r.type) === c.id).length} مخالفة</small></label>`).join('');
         const un = recs.filter(r => catOf(r.type) === 0).length;
-        if (un) box.innerHTML += `<div style="color:#b45309;">⚠️ ${un} مخالفة غير مصنفة: صنّفها من زر المراجعة (تظهر فقط عند اختيار جميع الفئات).</div>`;
+        if (un) box.innerHTML += `<div style="color:#b45309;">⚠️ ${un} مخالفة غير مصنفة: صنّفها من زر تصنيف المخالفات (تظهر فقط عند اختيار جميع الفئات).</div>`;
     }
 
-    function toggleCatDetails() {
-        const p = document.getElementById('catDetails');
-        p.innerHTML = CATS.map(c => `<h4>${c.name}</h4><ul>${c.items.split('|').map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
-        p.hidden = !p.hidden;
+    const LAW = [["تكرار التأخر عن الدوام الدراسي", "تكرار التأخر عن الطابور الصباحي", "تكرار عدم المشاركة في الطابور الصباحي", "تكرار التأخر عن حضور بدء الحصة الدراسية", "الدخول أو الخروج من الصف خلال الحصة دون استئذان", "الغياب عن الحصص الدراسية دون وجود عذر مقبول", "الغياب عن المدرسة، أو عدم دخول الصفوف الافتراضية حسب الجدول الدراسي دون عذر مقبول", "تكرار التأخر في أداء التطبيقات والأنشطة التعليمية المطلوب إنجازها", "عدم أداء التطبيقات والأنشطة التعليمية المطلوب إنجازها", "عدم إحضار الكتب والأدوات المدرسية المطلوبة", "عدم الالتزام بالزي المدرسي أو الرياضي", "عدم الالتزام بالمظهر العام اللائق مثل (ارتداء القبعات، الإكسسوارات غير اللائقة، استخدام مستحضرات التجميل وأصباغ الأظافر، تسريح الشعر أو قصه بطريقة غير لائقة)", "عدم المحافظة على نظافة المدرسة"], ["الإخلال بالقوانين أو اللوائح أو الأنظمة المدرسية وما تصدره إدارة المدرسة من تعليمات وإرشادات أثناء التعلم في حدود المدرسة أو داخل الصفوف الافتراضية أثناء التعلم الإلكتروني عن بعد، أو خلال الرحلات أو الفعاليات أو الأنشطة التي تنظمها المدرسة أو الوزارة حضورياً أو إلكترونياً", "الإساءة إلى أي طالب أو عضو من الهيئتين التعليمية والإدارية أو العاملين في المدرسة، أو أي شخص متواجد في حدود المدرسة أو داخل الصفوف الافتراضية أثناء التعلم الإلكتروني عن بعد، أو خلال الرحلات أو الفعاليات أو الأنشطة التي تنظمها المدرسة أو الوزارة حضورياً أو إلكترونياً", "المشاغبة في حدود المدرسة أو داخل الصفوف الافتراضية أثناء التعلم الإلكتروني عن بعد، أو خلال الرحلات أو الفعاليات أو الأنشطة التي تنظمها المدرسة أو الوزارة حضورياً أو إلكترونياً", "عدم اتباع التعليمات الخاصة بالتعلم الإلكتروني والاستعمال الآمن للتكنولوجيا", "نشر الإشاعات والأكاذيب المؤثرة داخل المجتمع المدرسي وخارجه", "الخروج غير المصرح به من المدرسة", "القيام بأي سلوك من شأنه الإضرار بالبيئة المدرسية أو تشويهها", "إساءة استعمال مرافق المدرسة ومعداتها", "القيام بأي سلوك يخدش الحياء أو الآداب العامة", "إحضار الأجهزة الإلكترونية باستثناء وسائل التعلم الإلكتروني دون إذن من إدارة المدرسة", "التدخين أو إدخال وسائله أو إدخال أو حيازة أي من منتجات التبغ وبدائله بما في ذلك المنتجات المعدة للاستنشاق دون احتراق، أو إدخال وحيازة أي منتجات أخرى محتوية على النيكوتين معدة لإدخال النيكوتين للجسم البشري، أو أي من أدوات هذه المنتجات أو عرضها، أو ترويجها، أو التشجيع عليها أو بيعها أو المساعدة في الحصول عليها", "إدخال الأدوية بسائر أنواعها دون إذن من إدارة المدرسة بناءً على التقارير الطبية اللازمة، على أن تلتزم إدارة المدرسة بتوفير الأدوية الضرورية لمعالجة الحالات المرضية الطارئة بعد الحصول على موافقة ولي الأمر المسبقة"], ["التنمر أو الاعتداء اللفظي أو الرمزي أو البدني على الطلبة في حدود المدرسة أو داخل الصفوف الافتراضية أثناء التعلم الإلكتروني عن بعد، أو خلال الرحلات أو الفعاليات أو الأنشطة التي تنظمها المدرسة أو الوزارة حضورياً أو إلكترونياً", "الاعتداء اللفظي أو الرمزي أو البدني على أي عضو من الهيئتين التعليمية والإدارية أو العاملين في المدرسة أو الوزارة أو على أي شخص متواجد في حدود المدرسة أو داخل الصفوف الافتراضية أثناء التعلم الإلكتروني عن بعد، أو خلال الرحلات أو الفعاليات أو الأنشطة التي تنظمها المدرسة أو الوزارة حضورياً أو إلكترونياً", "الإتلاف أو التخريب الجزئي، أو الكلي للأبنية أو المرافق أو الممتلكات العامة للمدرسة كالأجهزة المدرسية والتجهيزات الخاصة بالمختبرات أو العبث بها أو سرقتها أو التحريض أو المساعدة على أي من ذلك", "الإتلاف أو التخريب الجزئي أو الكلي للممتلكات الخاصة بزملائه الطلبة أو الخاصة بأعضاء الهيئتين التعليمية والإدارية أو العاملين في المدرسة، أو سرقة تلك الممتلكات أو التحريض أو المساعدة على أي من ذلك", "الإتلاف أو التخريب الجزئي أو الكلي للحافلات المدرسية أو سوء استعمالها أو التعدي على الآخرين داخلها أو خارجها بأية صورة من الصور أو التحريض أو المساعدة على أي من ذلك", "القيام بأي سلوك من شأنه عرقلة سير العملية التعليمية وانتظامها، مثل الامتناع عن حضور حصة أو حصص دراسية أو التحريض على ذلك من داخل المدرسة أو من خارجها أو من خلال الوسائل الإلكترونية", "تصوير أو تسجيل مجريات الصفوف الدراسية أو زملائه الطلبة أو أعضاء الهيئتين التعليمية والإدارية أو العاملين في المدرسة، أو نشر تلك الصور أو التسجيلات بأي وسيلة كانت بدون إذن كتابي من إدارة المدرسة", "الغش في الامتحان أو محاولة ارتكابه أو التحريض عليه بأي وسيلة", "تكليف آخرين لأداء التطبيقات والأنشطة التعليمية المطلوب إنجازها نيابة عنه", "استخدام الحساب الإلكتروني الشخصي لطالب آخر أو أي عضو من الهيئتين التعليمية والإدارية، والدخول برقم حسابه بشكل غير قانوني بدون علمه أو اختراق حسابات الطلبة أو العبث فيها", "الدخول من الحساب الإلكتروني لطالب آخر بعلمه وحل التطبيقات والأنشطة التعليمية نيابة عنه", "الامتناع عن المشاركة في المسابقات الرياضية أو العلمية أو الفنية التي أهلته الوزارة للمشاركة فيها دون عذر مقبول أو التحريض على ذلك", "ارتكاب أي من المخالفات التالية ذات الصلة باستعمال وتوظيف برامج وأجهزة تقنية المعلومات والاتصال الخاصة بالوزارة أو المدارس:", "أ- عدم اتباع التعليمات الخاصة باستعمال أجهزة وبرامج تقنية المعلومات والاتصال أو شبكة الإنترنت", "ب- استعمال أجهزة وبرامج تقنية المعلومات والاتصال أو شبكة الإنترنت في مجالات غير مسموح بها", "ج- نسخ البيانات الخاصة بالمدرسة أو توزيعها دون إذن من إدارة المدرسة", "د- إفشاء كلمة السر الخاصة بنظام الحاسب الآلي", "هـ- تغيير البرامج أو البيانات أو المعلومات الإلكترونية أو الخصائص المستعملة أو المخزنة في تلك الوسائل أو تعديلها أو إتلافها أو تدميرها", "و- نشر أي معلومات على الشبكة المعلوماتية الخاصة بالوزارة، تمس الآخرين أو النظام العام أو الآداب", "ز- سرقة أجهزة تقنية المعلومات والاتصال أو الاستيلاء عليها", "ح- تحميل أي برنامج أو ألعاب إلكترونية على الأجهزة بدون تصريح من المدرسة", "ط- إتلاف برامج مضادات الفيروسات أو أية برامج أخرى مثبتة على الأجهزة لحمايتها، أو إيقاف تلك البرامج أو تعطيلها", "ي- تسريب أو نشر البيانات أو المعلومات الشخصية الخاصة بالآخرين أو تداولها مع جهات أخرى", "ك- استعمال برامج أو أدوات أو أجهزة معدة أو مصممة لاختراق الشبكات المعلوماتية أو وسائل تقنية المعلومات والاتصال أو بيع مثل تلك البرامج أو الأدوات أو الأجهزة أو توزيعها أو عرضها أو تيسير الحصول عليها، مثل برامج فك الشفرات أو سرقة كلمات السر أو غيرها", "ل- استعمال برامج أو أدوات أو أجهزة أو بيعها أو توزيعها أو عرضها أو تيسير الحصول عليها، بحيث يكون من شأنها إيقاف أو تعطيل الشبكات المعلوماتية أو وسائل تقنية المعلومات والاتصال عن العمل"], ["نشر أو حيازة المواد الإباحية أياً كان نوعها أو شكلها أو عرضها أو ترويجها أو توزيعها أو بيعها", "نشر مقاطع مخلة بالآداب عبر الإنترنت", "التحرش الجنسي أو الاعتداء الجنسي أو التحريض أو المساعدة على ذلك", "حيازة الأسلحة بكل أنواعها أو الأدوات الحادة أو ما في حكمها أو أي مواد خطرة تهدد سلامة المدرسة ومن فيها، أو جلب تلك الأدوات أو الأسلحة أو المواد، أو عرضها أو ترويجها أو توزيعها أو استعمالها أو التدريب عليها أو التحريض على استعمالها", "إدخال أو استهلاك الممنوعات داخل حدود المدرسة، وبوجه خاص المسكرات أو المخدرات أو المؤثرات العقلية أياً كان نوعها", "قيام الطالب بانتحال شخصية طالب آخر أو السماح لشخص آخر بانتحال شخصيته أو شخصية ولي الأمر", "الإساءة إلى الأديان أو إثارة الفتن أو النعرات الدينية أو الطائفية أو المذهبية أو الفئوية أو العنصرية أو التحريض أو المساعدة على ذلك", "الإساءة إلى سلطات الدولة أو مؤسساتها النظامية بأي شكل من الأشكال وبأية وسيلة", "إهانة رمز من الرموز الوطنية أو العلم أو السلام الوطني أو الشعار الوطني أو الإساءة إلى المملكة بأي شكل من الأشكال", "تزوير الوثائق الرسمية الخاصة بالمدرسة أو بالوزارة", "التجمهر في حدود المدرسة أو الوزارة أو أحد المباني التابعة لها أو أثناء الرحلات أو الفعاليات أو الأنشطة التي تنظمها الوزارة أو المدرسة أو ممارسة الشغب أو إثارة الفوضى أو عرقلة أو منع الطلبة أو الموظفين من الوصول إلى أماكن الدراسة أو العمل أو التحريض أو المساعدة على ذلك", "عرقلة الدراسة أو الإخلال بالنظام العام أو التحريض أو المساعدة على ذلك"]];
+    function openLaw() {
+        document.getElementById('lawBody').innerHTML = CATS.map((c, i) => `<details><summary>${c.name}</summary><ul>${LAW[i].map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('');
+        document.getElementById('lawModal').style.display = 'block';
     }
 
-    function renderCatMap() {
-        const p = document.getElementById('catMap');
-        const types = [...new Set(selectedMonthRecords().map(r => r.type))];
-        p.innerHTML = types.length ? '' : 'لا توجد مخالفات في هذا الشهر.';
-        types.forEach(t => {
-            const row = document.createElement('div');
-            row.className = 'cat-row';
-            row.innerHTML = `<span>${escHTML(t)}</span><select>${['غير مصنفة','الأولى','الثانية','الثالثة','الرابعة'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select>`;
-            const sel = row.querySelector('select');
-            sel.value = catOf(t);
-            sel.onchange = () => {
-                catOverrides[t] = +sel.value;
-                try { localStorage.setItem(CAT_KEY, JSON.stringify(catOverrides)); } catch(e) {}
-                renderCatChecks();
-            };
-            p.appendChild(row);
-        });
+    const CAT_NAMES = ['غير مصنفة','الأولى','الثانية','الثالثة','الرابعة'];
+    const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+    function catStatus(msg, bad) {
+        const el = document.getElementById('catStatus');
+        el.textContent = msg; el.style.color = bad ? '#b91c1c' : '#0f766e';
     }
-    function toggleCatMap() {
-        const p = document.getElementById('catMap');
-        renderCatMap();
-        p.hidden = !p.hidden;
+
+    function allTypeCounts() {
+        const counts = new Map();
+        const add = t => counts.set(typeName(t), (counts.get(typeName(t)) || 0) + 1);
+        for (let key in globalStudentsMap) {
+            globalStudentsMap[key].teacherVols.forEach(v => add(v.vType));
+            globalStudentsMap[key].supVols.forEach(v => {
+                if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") !== 0) add(v.violationType);
+            });
+        }
+        return counts;
     }
-    function refreshCats() { renderCatChecks(); renderCatMap(); }
+
+    function catRow(type, count, locked) {
+        const row = document.createElement('div');
+        row.className = 'cat-row';
+        const cur = has(catDrafts, type) ? catDrafts[type] : catOf(type);
+        row.innerHTML = `<span>${escHTML(type)} <small>(${count})</small></span><select>${CAT_NAMES.map((n, i) => `<option value="${i}">${i ? 'الفئة ' + n : n}</option>`).join('')}</select><button type="button"></button>`;
+        const sel = row.querySelector('select'), btn = row.querySelector('button');
+        sel.value = cur;
+        sel.disabled = locked;
+        btn.textContent = locked ? '✏️ تعديل' : '💾 حفظ';
+        sel.onchange = () => { catDrafts[type] = +sel.value; };
+        btn.onclick = () => {
+            if (sel.disabled) { sel.disabled = false; btn.textContent = '💾 حفظ'; return; }
+            if (!+sel.value) { catStatus('اختر الفئة أولاً.', true); return; }
+            saveCats({ [type]: +sel.value });
+        };
+        return row;
+    }
+
+    function renderClassify() {
+        const body = document.getElementById('classifyBody');
+        const groups = { pending: [], manual: [], auto: [] };
+        allTypeCounts().forEach((n, t) => groups[has(catOverrides, t) ? 'manual' : catOf(t) ? 'auto' : 'pending'].push([t, n]));
+        body.innerHTML = '';
+        const section = (title, list, locked, parent) => {
+            const h = document.createElement('h4');
+            h.textContent = `${title} (${list.reduce((a, x) => a + x[1], 0)} مخالفة)`;
+            parent.appendChild(h);
+            list.forEach(([t, n]) => parent.appendChild(catRow(t, n, locked)));
+        };
+        section('تحتاج إلى تصنيف', groups.pending, false, body);
+        section('مخالفات تم تصنيفها يدوياً', groups.manual, true, body);
+        const det = document.createElement('details');
+        det.innerHTML = '<summary>مراجعة المصنفة تلقائياً</summary>';
+        section('مصنفة تلقائياً', groups.auto, true, det);
+        body.appendChild(det);
+    }
+
+    async function saveCats(items) {
+        if (!CAT_API) { catStatus('لم يُضف رابط الحفظ المشترك بعد.', true); return; }
+        catStatus('⏳ جاري الحفظ...');
+        try {
+            await catRequest({ items });
+            Object.keys(items).forEach(t => delete catDrafts[t]);
+            renderClassify(); renderCatChecks();
+            catStatus('✅ تم الحفظ للجميع.');
+        } catch(e) { catStatus('تعذر الحفظ، تحقق من الإنترنت ثم أعد المحاولة.', true); }
+    }
+
+    function saveAllCats() {
+        const types = allTypeCounts();
+        const items = {};
+        Object.keys(catDrafts).forEach(t => { if (catDrafts[t] && types.has(t)) items[t] = catDrafts[t]; });
+        if (!Object.keys(items).length) { catStatus('لا توجد اختيارات جديدة للحفظ.', true); return; }
+        saveCats(items);
+    }
+
+    async function openClassify() {
+        document.getElementById('classifyModal').style.display = 'block';
+        catStatus('⏳ جاري تحميل التصنيف...');
+        const ok = await loadCats();
+        renderClassify(); renderCatChecks();
+        catStatus(ok ? '' : '⚠️ تعذر الوصول إلى التصنيف المشترك.', !ok);
+    }
+
+    // يُحدَّث التصنيف قبل الطباعة حتى تتطابق الأعداد على كل الأجهزة
+    async function printMonthly() {
+        if (CAT_API && !(await loadCats())) { alert('تعذر تحميل التصنيف المشترك، أعد المحاولة.'); return; }
+        renderCatChecks();
+        generateMonthlyReport();
+    }
 
     function openMonthlyModal() {
         const now = new Date();
         document.getElementById('monthlyMonth').value = now.getMonth() + 1;
         document.getElementById('monthlyYear').value = now.getFullYear();
-        document.getElementById('monthlyMonth').onchange = refreshCats;
-        document.getElementById('monthlyYear').oninput = refreshCats;
+        document.getElementById('monthlyMonth').onchange = renderCatChecks;
+        document.getElementById('monthlyYear').oninput = renderCatChecks;
         document.getElementById('catChecks').innerHTML = '';
-        document.getElementById('catDetails').hidden = true;
-        document.getElementById('catMap').hidden = true;
-        refreshCats();
+        renderCatChecks();
+        loadCats().then(renderCatChecks);
         document.getElementById('monthlyModal').style.display = 'block';
     }
 
