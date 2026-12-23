@@ -143,6 +143,14 @@
             .print-table { page-break-inside: auto; }
             .print-table tr { page-break-inside: avoid; }
         }
+        #catChecks label { display:flex; align-items:center; gap:8px; padding:6px 2px; cursor:pointer; }
+        #catChecks input { width:18px; height:18px; accent-color:#0f766e; }
+        #catChecks small { margin-inline-start:auto; color:#64748b; }
+        .cat-btn { width:100%; margin-top:8px; padding:8px; border:1px solid #0f766e; background:#fff; color:#0f766e; border-radius:8px; font-family:inherit; font-weight:bold; cursor:pointer; }
+        .cat-panel { max-height:260px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; margin-top:6px; font-size:13px; line-height:1.8; }
+        .cat-panel h4 { margin:8px 0 4px; color:#0f766e; }
+        .cat-panel ul { margin:0; padding-inline-start:18px; }
+        .cat-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
     </style>
 </head>
 <body>
@@ -374,7 +382,7 @@
 
 <!-- 📅 نافذة اختيار الشهر للتقرير الشهري -->
 <div id="monthlyModal" class="modal">
-    <div class="modal-body" style="max-width:450px;">
+    <div class="modal-body" style="max-width:520px; max-height:90vh; overflow-y:auto;">
         <span class="modal-close" onclick="closeModal('monthlyModal')">&times;</span>
         <h3 style="margin-top:0; color:#0f766e;">📅 طباعة التقرير الشهري للمخالفات</h3>
         <div class="form-group">
@@ -389,6 +397,14 @@
         <div class="form-group">
             <label>السنة:</label>
             <input type="number" id="monthlyYear" class="form-control" min="2020" max="2100">
+        </div>
+        <div class="form-group">
+            <label>فئات المخالفات المطلوبة في التقرير:</label>
+            <div id="catChecks"></div>
+            <button type="button" class="cat-btn" onclick="toggleCatDetails()">📖 تفاصيل فئات المخالفات</button>
+            <div id="catDetails" class="cat-panel" hidden></div>
+            <button type="button" class="cat-btn" onclick="toggleCatMap()">🗂️ مراجعة تصنيف المخالفات المسجلة</button>
+            <div id="catMap" class="cat-panel" hidden></div>
         </div>
         <button class="btn-submit" style="background:#0f766e;" onclick="generateMonthlyReport()">🖨️ إنشاء وطباعة التقرير</button>
     </div>
@@ -975,10 +991,112 @@ const HARDCODED_ROSTERS = {
         { key: "ثالث", label: "الثالث الإعدادي",  color: "#b91c1c" }
     ];
 
+    // ===== فئات المخالفات حسب لائحة الانضباط =====
+    const CATS = [
+      { id:1, name:"الفئة الأولى (مادة 5)", items:"تكرار التأخر عن الدوام|تكرار التأخر عن الطابور الصباحي|تكرار عدم المشاركة في الطابور|تكرار التأخر عن بدء الحصة|الدخول أو الخروج من الصف دون استئذان|الغياب عن الحصص دون عذر|الغياب عن المدرسة أو الصفوف الافتراضية دون عذر|تكرار التأخر في أداء التطبيقات والأنشطة|عدم أداء التطبيقات والأنشطة|عدم إحضار الكتب والأدوات|عدم الالتزام بالزي المدرسي أو الرياضي|عدم الالتزام بالمظهر العام اللائق|عدم المحافظة على نظافة المدرسة" },
+      { id:2, name:"الفئة الثانية (مادة 6)", items:"الإخلال بالقوانين واللوائح والتعليمات المدرسية|الإساءة إلى طالب أو موظف أو أي شخص في المدرسة|المشاغبة|عدم اتباع تعليمات التعلم الإلكتروني والاستعمال الآمن للتكنولوجيا|نشر الإشاعات والأكاذيب|الخروج غير المصرح به من المدرسة|الإضرار بالبيئة المدرسية أو تشويهها|إساءة استعمال مرافق المدرسة ومعداتها|سلوك يخدش الحياء أو الآداب العامة|إحضار الأجهزة الإلكترونية دون إذن|التدخين أو حيازة التبغ وبدائله أو منتجات النيكوتين أو ترويجها|إدخال الأدوية دون إذن" },
+      { id:3, name:"الفئة الثالثة (مادة 7)", items:"التنمر أو الاعتداء اللفظي أو الرمزي أو البدني على الطلبة|الاعتداء على أعضاء الهيئتين التعليمية والإدارية أو العاملين|إتلاف أو سرقة ممتلكات المدرسة أو العبث بها|إتلاف أو سرقة الممتلكات الخاصة|إتلاف الحافلات أو سوء استعمالها أو التعدي على الآخرين فيها|عرقلة العملية التعليمية كالامتناع عن حضور الحصص|التصوير أو التسجيل أو النشر دون إذن كتابي|الغش في الامتحان أو محاولته|تكليف آخرين بأداء الأنشطة|استخدام حساب طالب أو موظف دون علمه أو اختراقه|حل الأنشطة من حساب طالب آخر بعلمه|الامتناع دون عذر عن المسابقات المؤهل لها|مخالفات استعمال أجهزة وبرامج تقنية المعلومات والشبكة (البنود أ – ل)" },
+      { id:4, name:"الفئة الرابعة (مادة 8)", items:"نشر أو حيازة المواد الإباحية|نشر مقاطع مخلة بالآداب|التحرش أو الاعتداء الجنسي|حيازة الأسلحة أو الأدوات الحادة أو المواد الخطرة|إدخال أو استهلاك المسكرات أو المخدرات أو المؤثرات العقلية|انتحال الشخصية|الإساءة إلى الأديان أو إثارة النعرات|الإساءة إلى سلطات الدولة ومؤسساتها|إهانة الرموز الوطنية أو الإساءة إلى المملكة|تزوير الوثائق الرسمية|التجمهر أو الشغب أو إثارة الفوضى العامة|عرقلة الدراسة أو الإخلال بالنظام العام" }
+    ];
+
+    // تصنيف خيارات قائمة المخالفات الحالية
+    const TYPE_CAT = {
+      "التأخر عن الطابور الصباحي":1, "عدم الالتزام بالزي المدرسي أو المظهر العام":1, "عدم إحضار الكتب أو الأدوات المدرسية":1,
+      "النوم داخل الفصل":1, "الأحاديث الجانبية وتعطيل سير الحصة":1, "كثرة الاستئذان والخروج من الفصل":1, "عدم متابعة الشرح والانشغال":1, "إصدار أصوات مزعجة":1,
+      "الغياب بدون عذر مقبول":1, "الهروب من الحصة":1,
+      "إثارة الفوضى والشغب داخل الفصل أو المدرسة":2, "الكتابة على الجدران أو الطاولات":2, "إساءة استخدام الأجهزة الإلكترونية":2,
+      "الهروب من المدرسة":2, "التلفظ بألفاظ غير لائقة":2,
+      "السلوك العدواني والمشاجرة مع الزملاء":3, "تخريب ممتلكات المدرسة عمداً":3, "التنمر على الزملاء":3
+    };
+    // للمخالفات المكتوبة يدوياً: كلمات دالة (تبدأ من الأشد)
+    const CAT_WORDS = [
+      [4, /اباحي|تحرش|جنسي|سلاح|اسلحه|حاده|سكين|مخدر|مسكر|انتحال|طائفي|الاديان|تزوير|تجمهر/],
+      [3, /تنمر|اعتداء|عدواني|مشاجر|ضرب|تخريب|اتلاف|سرق|تصوير|الغش|حافل/],
+      [2, /شغب|فوضي|من المدرسه|جدران|هاتف|الكتروني|تدخين|سجائر|دواء|ادويه|الفاظ|اساءه|خدش|اشاع/],
+      [1, /تاخر|غياب|من الحصه|الزي|مظهر|كتب|ادوات|نوم|احاديث|استئذان|متابعه|اصوات|طابور|واجب|نظافه/]
+    ];
+    const CAT_KEY = 'violationCatOverrides';
+    let catOverrides = {};
+    try { catOverrides = JSON.parse(localStorage.getItem(CAT_KEY)) || {}; } catch(e) {}
+
+    const typeName = t => String(t || "").split(" | ")[0].trim() || "غير محدد";
+    function catOf(type) {
+        if (catOverrides[type] !== undefined) return catOverrides[type];
+        if (TYPE_CAT[type]) return TYPE_CAT[type];
+        const n = type.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'');
+        const hit = CAT_WORDS.find(w => w[1].test(n));
+        return hit ? hit[0] : 0;
+    }
+
+    // كل مخالفات الشهر المختار (من المعلمين والمشرفين)
+    function monthRecords(y, m) {
+        const out = [];
+        for (let key in globalStudentsMap) {
+            const stu = globalStudentsMap[key];
+            stu.teacherVols.forEach(v => {
+                if (inMonth(v.vDate, y, m) || (!parseDate(v.vDate) && inMonth(v.timestamp, y, m))) out.push({ key, cls: stu.cls, type: typeName(v.vType) });
+            });
+            stu.supVols.forEach(v => {
+                if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") === 0) return;
+                if (inMonth(v.date, y, m)) out.push({ key, cls: stu.cls, type: typeName(v.violationType) });
+            });
+        }
+        return out;
+    }
+    const selectedMonthRecords = () => monthRecords(parseInt(document.getElementById('monthlyYear').value), parseInt(document.getElementById('monthlyMonth').value));
+    const checkedCats = () => [...document.querySelectorAll('#catChecks input:checked')].map(i => +i.value);
+    const escHTML = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+    function renderCatChecks() {
+        const box = document.getElementById('catChecks');
+        const had = box.children.length > 0, on = checkedCats();
+        const recs = selectedMonthRecords();
+        box.innerHTML = CATS.map(c => `<label><input type="checkbox" value="${c.id}" ${!had || on.includes(c.id) ? 'checked' : ''}> ${c.name}<small>${recs.filter(r => catOf(r.type) === c.id).length} مخالفة</small></label>`).join('');
+        const un = recs.filter(r => catOf(r.type) === 0).length;
+        if (un) box.innerHTML += `<div style="color:#b45309;">⚠️ ${un} مخالفة غير مصنفة: صنّفها من زر المراجعة (تظهر فقط عند اختيار جميع الفئات).</div>`;
+    }
+
+    function toggleCatDetails() {
+        const p = document.getElementById('catDetails');
+        p.innerHTML = CATS.map(c => `<h4>${c.name}</h4><ul>${c.items.split('|').map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
+        p.hidden = !p.hidden;
+    }
+
+    function renderCatMap() {
+        const p = document.getElementById('catMap');
+        const types = [...new Set(selectedMonthRecords().map(r => r.type))];
+        p.innerHTML = types.length ? '' : 'لا توجد مخالفات في هذا الشهر.';
+        types.forEach(t => {
+            const row = document.createElement('div');
+            row.className = 'cat-row';
+            row.innerHTML = `<span>${escHTML(t)}</span><select>${['غير مصنفة','الأولى','الثانية','الثالثة','الرابعة'].map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select>`;
+            const sel = row.querySelector('select');
+            sel.value = catOf(t);
+            sel.onchange = () => {
+                catOverrides[t] = +sel.value;
+                try { localStorage.setItem(CAT_KEY, JSON.stringify(catOverrides)); } catch(e) {}
+                renderCatChecks();
+            };
+            p.appendChild(row);
+        });
+    }
+    function toggleCatMap() {
+        const p = document.getElementById('catMap');
+        renderCatMap();
+        p.hidden = !p.hidden;
+    }
+    function refreshCats() { renderCatChecks(); renderCatMap(); }
+
     function openMonthlyModal() {
         const now = new Date();
         document.getElementById('monthlyMonth').value = now.getMonth() + 1;
         document.getElementById('monthlyYear').value = now.getFullYear();
+        document.getElementById('monthlyMonth').onchange = refreshCats;
+        document.getElementById('monthlyYear').oninput = refreshCats;
+        document.getElementById('catChecks').innerHTML = '';
+        document.getElementById('catDetails').hidden = true;
+        document.getElementById('catMap').hidden = true;
+        refreshCats();
         document.getElementById('monthlyModal').style.display = 'block';
     }
 
@@ -1080,42 +1198,23 @@ const HARDCODED_ROSTERS = {
         if (!m || !y) { alert("يرجى اختيار الشهر والسنة."); return; }
         if (Object.keys(globalStudentsMap).length === 0) { alert("لم يتم تحميل البيانات بعد، اضغط زر التحديث ثم أعد المحاولة."); return; }
 
-        // 1) تجميع المخالفات في الشهر المحدد
+        // 1) تجميع مخالفات الشهر حسب الفئات المختارة
+        const cats = checkedCats();
+        if (!cats.length) { alert("يرجى اختيار فئة واحدة على الأقل."); return; }
+        const all = cats.length === CATS.length;
         let classCounts = {};
         for (let c in HARDCODED_ROSTERS) classCounts[c] = 0;
         let typeCounts = {};
         let studentsSet = new Set();
         let total = 0;
 
-        const addType = (t) => {
-            t = String(t || "").split(" | ")[0].trim();
-            if (!t) t = "غير محدد";
-            typeCounts[t] = (typeCounts[t] || 0) + 1;
-        };
-
-        for (let key in globalStudentsMap) {
-            const stu = globalStudentsMap[key];
-            let cnt = 0;
-
-            stu.teacherVols.forEach(v => {
-                if (inMonth(v.vDate, y, m) || (!parseDate(v.vDate) && inMonth(v.timestamp, y, m))) {
-                    cnt++; addType(v.vType);
-                }
-            });
-
-            stu.supVols.forEach(v => {
-                // استبعاد سجلات "التدخل الإداري" لأنها ليست مخالفات جديدة
-                if (String(v.violationType || "").indexOf("تدخل إداري وإغلاق بلاغ") === 0) return;
-                if (inMonth(v.date, y, m)) { cnt++; addType(v.violationType); }
-            });
-
-            if (cnt > 0) {
-                if (classCounts[stu.cls] === undefined) classCounts[stu.cls] = 0;
-                classCounts[stu.cls] += cnt;
-                total += cnt;
-                studentsSet.add(key);
-            }
-        }
+        monthRecords(y, m).forEach(r => {
+            if (!all && !cats.includes(catOf(r.type))) return;
+            classCounts[r.cls] = (classCounts[r.cls] || 0) + 1;
+            typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+            studentsSet.add(r.key);
+            total++;
+        });
 
         // 2) تجميع حسب المرحلة
         const stageTotals = STAGES_DEF.map(st => {
@@ -1155,7 +1254,7 @@ const HARDCODED_ROSTERS = {
         const sortedTypes = Object.keys(typeCounts).map(t => ({ t: t, c: typeCounts[t] })).sort((a, b) => b.c - a.c).slice(0, 10);
         let typeHTML = `<thead><tr><th style="width:8%;">م</th><th style="width:60%;">نوع المخالفة</th><th style="width:16%;">التكرار</th><th style="width:16%;">النسبة</th></tr></thead><tbody>`;
         if (sortedTypes.length === 0) {
-            typeHTML += `<tr><td colspan="4">لا توجد مخالفات مسجلة في هذا الشهر</td></tr>`;
+            typeHTML += `<tr><td colspan="4">لا توجد مخالفات مسجلة</td></tr>`;
         } else {
             sortedTypes.forEach((it, i) => {
                 const pct = ((it.c / total) * 100).toFixed(1) + "%";
